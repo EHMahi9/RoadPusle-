@@ -44,10 +44,14 @@ CREATE TABLE IF NOT EXISTS upvotes (
     FOREIGN KEY (incident_id) REFERENCES incidents(incident_id) ON DELETE CASCADE
 );
 
--- Insert Default Admin & Test Commuter
+-- Insert/Update Default Admin Credentials accurately
 INSERT INTO users (user_id, name, email, password, role, trust_score) 
 VALUES (1, '${process.env.ADMIN_NAME}', '${process.env.ADMIN_EMAIL}', '${process.env.ADMIN_PASSWORD}', 'Admin', 100)
-ON DUPLICATE KEY UPDATE name='${process.env.ADMIN_NAME}', email='${process.env.ADMIN_EMAIL}';
+ON DUPLICATE KEY UPDATE 
+    name='${process.env.ADMIN_NAME}', 
+    email='${process.env.ADMIN_EMAIL}', 
+    password='${process.env.ADMIN_PASSWORD}', 
+    role='Admin';
 
 INSERT IGNORE INTO users (user_id, name, email, password, role, trust_score) 
 VALUES (2, 'John Doe', 'john@gmail.com', 'user123', 'Commuter', 15);
@@ -59,9 +63,9 @@ async function initializeDatabase() {
         const connection = await mysql.createConnection(dbConfig);
         console.log('✅ Connected!');
 
-        console.log('⏳ Creating tables and inserting admin info...');
+        console.log('⏳ Syncing tables and admin credentials...');
         await connection.query(schemaSql);
-        console.log('🎉 Database setup complete with secure credentials!');
+        console.log('🎉 Database setup complete! Admin credentials synced.');
 
         await connection.end();
     } catch (error) {

@@ -19,6 +19,7 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 // Variables for managing markers
 let temporaryMarker = null;
 const incidentMarkersMap = new Map(); // Store markers by incidentId
+let rawIncidentsData = []; // Store fetched incidents globally for quick filtering
 
 // DOM Elements
 const latitudeInput = document.getElementById('latitude');
@@ -28,8 +29,15 @@ const reportsFeed = document.getElementById('reports-feed');
 const trustScoreElement = document.getElementById('trust-score');
 const userNameElement = document.getElementById('user-name');
 
-// Default user ID for testing (John Doe)
-const CURRENT_USER_ID = 2;
+// Check logged in user from localStorage
+const loggedInUser = JSON.parse(localStorage.getItem('user'));
+
+if (!loggedInUser) {
+    // If not logged in, redirect to login page
+    window.location.href = 'login.html';
+}
+
+const CURRENT_USER_ID = loggedInUser.user_id;
 
 // ==========================================================================
 // 2. INITIAL DATA LOADING (API FETCH)
@@ -49,28 +57,19 @@ async function fetchUserProfile() {
         
         const user = await response.json();
         trustScoreElement.innerText = user.trust_score;
-        userNameElement.innerText = user.name;
+        userNameElement.innerText = `${user.name} (${user.role})`;
     } catch (error) {
         console.error('Error loading user profile:', error);
     }
 }
-
 // Fetch All Incidents from Cloud DB via Backend API
 async function fetchIncidentsFromAPI() {
     try {
         const response = await fetch(`${API_BASE_URL}/incidents`);
         if (!response.ok) throw new Error('Failed to fetch incidents');
         
-        const incidents = await response.json();
-        
-        // Clear existing markers and feed
-        clearAllMarkers();
-        renderFeed(incidents);
-
-        // Render markers on map
-        incidents.forEach(incident => {
-            addIncidentPinOnMap(incident);
-        });
+        rawIncidentsData = await response.json(); // Cache data globally
+        applyFilters(); // Render filtered data
     } catch (error) {
         console.error('Error fetching incidents:', error);
         reportsFeed.innerHTML = `<div class="placeholder-feed" style="color: var(--danger-color);">Failed to load live reports from cloud database.</div>`;
@@ -286,4 +285,29 @@ function getCustomIcon(type) {
         iconAnchor: [19, 19],
         popupAnchor: [0, -20]
     });
+}
+
+// Filter Logic
+function applyFilters() {
+    const selectedType = document.getElementById('filter-type').value;
+    const selectedStatus = document.getElementById('filter-status').value;
+
+    const filtered = rawIncidentsData.filter(incident => {
+        const matchesType = (selectedType === 'ALL') || (incident.type === selectedType);
+        const matchesStatus = (selectedStatus === 'ALL') || (incident.status === selectedStatus);
+        return matchesType && matchesStatus;
+    });
+
+    // Clear and redraw map pins
+    clearAllMarkers();
+    filtered.forEach(incident => addIncidentPinOnMap(incident));
+
+    // Render feed
+    renderFeed(filtered);
+}
+
+// Logout Function
+function logout() {
+    localStorage.removeItem('user');
+    window.location.href = 'login.html';
 }

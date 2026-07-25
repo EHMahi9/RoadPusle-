@@ -35,8 +35,11 @@
             </div>
             <div class="user-profile">
                 <i class="fa-solid fa-circle-user"></i>
-                <span id="user-name">Commuter User</span>
+                <span id="user-name">Loading...</span>
             </div>
+            <button onclick="logout()" class="btn-logout-nav" style="background:#ef4444; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:bold; margin-left:10px;">
+                <i class="fa-solid fa-right-from-bracket"></i> Logout
+            </button>
         </div>
     </header>
 
@@ -105,6 +108,36 @@
         <section class="map-section">
             <div id="map"></div>
         </section>
+
+        <!-- Active Reports Feed -->
+            <div class="feed-section">
+                <div class="feed-header-row" style="display:flex; justify-between; align-items:center; margin-bottom:10px;">
+                    <h3><i class="fa-solid fa-rss"></i> Community Feed</h3>
+                </div>
+
+                <!-- Filter Controls -->
+                <div class="filter-box" style="display: flex; gap: 8px; margin-bottom: 12px;">
+                    <select id="filter-type" onchange="applyFilters()" style="flex: 1; padding: 6px; border-radius: 6px; border: 1px solid #cbd5e1;">
+                        <option value="ALL">All Categories</option>
+                        <option value="Accident">🚗 Accident</option>
+                        <option value="Traffic Jam">🚦 Traffic Jam</option>
+                        <option value="Waterlogging">🌧️ Waterlogging</option>
+                        <option value="Road Hazard">⚠️ Road Hazard</option>
+                    </select>
+
+                    <select id="filter-status" onchange="applyFilters()" style="flex: 1; padding: 6px; border-radius: 6px; border: 1px solid #cbd5e1;">
+                        <option value="ALL">All Statuses</option>
+                        <option value="Approved">Approved Only</option>
+                        <option value="Pending Verification">Pending Only</option>
+                    </select>
+                </div>
+
+                <div id="reports-feed" class="reports-feed">
+                    <div class="placeholder-feed">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Loading nearby reports...
+                    </div>
+                </div>
+            </div>
 
     </main>
 

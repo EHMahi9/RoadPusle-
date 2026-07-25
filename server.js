@@ -122,6 +122,66 @@ app.post('/api/incidents/:id/upvote', async (req, res) => {
     }
 });
 
+// ==========================================================================
+// 6. USER REGISTER (SIGNUP)
+// ==========================================================================
+app.post('/api/register', async (req, res) => {
+    const { name, email, password, role } = req.body;
+
+    if (!name || !email || !password) {
+        return res.status(400).json({ error: 'Please provide all required fields' });
+    }
+
+    try {
+        const userRole = role || 'Commuter';
+        const [result] = await db.query(
+            'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
+            [name, email, password, userRole]
+        );
+
+        res.status(201).json({
+            message: 'User registered successfully!',
+            user: { user_id: result.insertId, name, email, role: userRole, trust_score: 10 }
+        });
+    } catch (err) {
+        if (err.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({ error: 'Email already exists!' });
+        }
+        console.error('Error registering user:', err);
+        res.status(500).json({ error: 'Failed to register user' });
+    }
+});
+
+// ==========================================================================
+// 7. USER LOGIN
+// ==========================================================================
+app.post('/api/login', async (req, res) => {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+        return res.status(400).json({ error: 'Please enter email and password' });
+    }
+
+    try {
+        const [rows] = await db.query(
+            'SELECT user_id, name, email, role, trust_score FROM users WHERE email = ? AND password = ?',
+            [email, password]
+        );
+
+        if (rows.length === 0) {
+            return res.status(401).json({ error: 'Invalid email or password!' });
+        }
+
+        res.json({
+            message: 'Login successful!',
+            user: rows[0]
+        });
+    } catch (err) {
+        console.error('Error logging in:', err);
+        res.status(500).json({ error: 'Login failed' });
+    }
+});
+
 // Start Server on Port 5000
 const PORT = 5000;
 app.listen(PORT, () => {
