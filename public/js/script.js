@@ -47,6 +47,7 @@ const CURRENT_USER_ID = loggedInUser.user_id;
 document.addEventListener('DOMContentLoaded', () => {
     fetchUserProfile();
     fetchIncidentsFromAPI();
+    fetchActiveAlert(); // Fetch live public alert
 });
 
 // Fetch User Profile and Trust Score from Database
@@ -305,6 +306,24 @@ function applyFilters() {
     // Render feed
     renderFeed(filtered);
 }
+async function fetchActiveAlert() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/alerts/active`);
+        const alertData = await response.json();
+
+        const banner = document.getElementById('emergency-banner');
+        if (alertData) {
+            document.getElementById('banner-title').innerText = alertData.title;
+            document.getElementById('banner-message').innerText = alertData.message;
+            banner.style.display = 'block';
+        } else {
+            banner.style.display = 'none';
+        }
+    } catch (error) {
+        console.error('Error fetching active alert:', error);
+    }
+}
+
 
 // Logout Function
 function logout() {

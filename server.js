@@ -1,11 +1,19 @@
+const path = require('path');
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const db = require('./db');
+const db = require('./config/db');
 
 const app = express();
 
 // Middleware
+// ২. Static Files Serve করার জন্য এই লাইনটি যোগ করো (app.use(express.json()) এর নিচে)
+app.use(express.static('public'));
+
+// ৩. রুট রিডাইরেকশন (ঐচ্ছিক, যাতে ব্রাউজারে localhost:5000 ঢুকলে সরাসরি index.html পায়)
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 app.use(cors());
 app.use(express.json());
 
@@ -179,6 +187,43 @@ app.post('/api/login', async (req, res) => {
     } catch (err) {
         console.error('Error logging in:', err);
         res.status(500).json({ error: 'Login failed' });
+    }
+});
+
+// ==========================================================================
+// 8. PUBLIC EMERGENCY ALERTS APIs
+// ==========================================================================
+
+// Create new Public Alert (Admin only)
+app.post('/api/alerts', async (req, res) => {
+    const { admin_id, title, message } = req.body;
+
+    if (!title || !message) {
+        return res.status(400).json({ error: 'Title and Message are required' });
+    }
+
+    try {
+        await db.query(
+            'INSERT INTO public_alerts (admin_id, title, message) VALUES (?, ?, ?)',
+            [admin_id || 1, title, message]
+        );
+        res.status(201).json({ message: 'Emergency alert published successfully!' });
+    } catch (err) {
+        console.error('Error posting alert:', err);
+        res.status(500).json({ error: 'Failed to publish alert' });
+    }
+});
+
+// Get Active Emergency Alerts for Commuters
+app.get('/api/alerts/active', async (req, res) => {
+    try {
+        const [rows] = await db.query(
+            'SELECT * FROM public_alerts ORDER BY created_at DESC LIMIT 1'
+        );
+        res.json(rows[0] || null);
+    } catch (err) {
+        console.error('Error fetching alerts:', err);
+        res.status(500).json({ error: 'Failed to fetch active alerts' });
     }
 });
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RoadPulse - Admin Panel</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .admin-container { max-width: 1000px; margin: 30px auto; padding: 20px; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
@@ -27,6 +27,19 @@
         </div>
     </header>
 
+    <!-- Admin Broadcast Section -->
+    <div class="admin-container" style="margin-bottom: 20px; background: #fff1f2; border: 1px solid #fecdd3;">
+        <h3 style="color: #be123c; margin-bottom: 10px;"><i class="fa-solid fa-bullhorn"></i> Broadcast Public Emergency Alert</h3>
+        <form id="alert-form" style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <input type="text" id="alert-title" placeholder="Alert Title (e.g., Road Closure Alert)" style="flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1;" required>
+            <input type="text" id="alert-message" placeholder="Message details..." style="flex: 2; padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1;" required>
+            <button type="submit" style="background: #e11d48; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold;">
+                Publish Alert
+            </button>
+        </form>
+    </div>
+
+    <!-- Admin Queue Section -->
     <div class="admin-container">
         <h2><i class="fa-solid fa-list-check"></i> Pending Incident Verification Queue</h2>
         <table class="admin-table">
@@ -116,6 +129,30 @@
         }
 
         document.addEventListener('DOMContentLoaded', loadPendingIncidents);
+
+        // Broadcast Alert Submission
+        document.getElementById('alert-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('alert-title').value;
+            const message = document.getElementById('alert-message').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/alerts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ admin_id: loggedInUser.user_id, title, message })
+                });
+
+                if (res.ok) {
+                    alert('Emergency Alert published to all live users!');
+                    document.getElementById('alert-form').reset();
+                } else {
+                    alert('Failed to publish alert.');
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        });
     </script>
 </body>
 </html>

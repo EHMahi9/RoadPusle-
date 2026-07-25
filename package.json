@@ -4,5 +4,13 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "mysql2": "^3.23.1"
-  }
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "scripts": {
+  "start": "node server.js",
+  "db:setup": "node scripts/setup-db.js"
+}
+  
 }

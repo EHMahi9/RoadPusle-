@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
     <!-- Custom Stylesheet -->
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
@@ -42,6 +42,12 @@
             </button>
         </div>
     </header>
+
+    <!-- Live Emergency Alert Banner -->
+    <div id="emergency-banner" style="display: none; background: #dc2626; color: white; padding: 10px 20px; font-weight: 500; font-size: 14px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
+        <i class="fa-solid fa-triangle-exclamation" style="margin-right: 8px;"></i>
+        <strong id="banner-title"></strong>: <span id="banner-message"></span>
+    </div>
 
     <!-- Main Dashboard Container -->
     <main class="app-container">
@@ -91,27 +97,9 @@
 
             <hr class="divider">
 
-            <!-- Active Reports Feed -->
+            <!-- Active Reports Feed with Filters -->
             <div class="feed-section">
-                <h3><i class="fa-solid fa-rss"></i> Nearby Community Feed</h3>
-                <div id="reports-feed" class="reports-feed">
-                    <!-- Dynamic Incident Cards will be inserted here via JS -->
-                    <div class="placeholder-feed">
-                        <i class="fa-solid fa-spinner fa-spin"></i> Loading nearby reports...
-                    </div>
-                </div>
-            </div>
-
-        </aside>
-
-        <!-- Right Side: Interactive Map Container -->
-        <section class="map-section">
-            <div id="map"></div>
-        </section>
-
-        <!-- Active Reports Feed -->
-            <div class="feed-section">
-                <div class="feed-header-row" style="display:flex; justify-between; align-items:center; margin-bottom:10px;">
+                <div class="feed-header-row" style="display:flex; justify-content: space-between; align-items:center; margin-bottom:10px;">
                     <h3><i class="fa-solid fa-rss"></i> Community Feed</h3>
                 </div>
 
@@ -133,11 +121,19 @@
                 </div>
 
                 <div id="reports-feed" class="reports-feed">
+                    <!-- Dynamic Incident Cards will be inserted here via JS -->
                     <div class="placeholder-feed">
                         <i class="fa-solid fa-spinner fa-spin"></i> Loading nearby reports...
                     </div>
                 </div>
             </div>
+
+        </aside>
+
+        <!-- Right Side: Interactive Map Container -->
+        <section class="map-section">
+            <div id="map"></div>
+        </section>
 
     </main>
 
@@ -145,6 +141,6 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
     <!-- Custom Application Logic JavaScript -->
-    <script src="script.js"></script>
+    <script src="js/script.js"></script>
 </body>
 </html>
