@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoadPulse - Admin Panel</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .admin-container { max-width: 1000px; margin: 30px auto; padding: 20px; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .admin-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .admin-table th, .admin-table td { border: 1px solid #e2e8f0; padding: 12px; text-align: left; }
+        .admin-table th { background-color: #1e293b; color: white; }
+        .btn-approve { background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-reject { background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-left: 5px; }
+        .btn-approve:hover { background: #059669; }
+        .btn-reject:hover { background: #dc2626; }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo"><i class="fa-solid fa-user-shield"></i> RoadPulse Admin Moderation</div>
+        <a href="index.html" style="color: white; text-decoration: none;"><i class="fa-solid fa-map-location-dot"></i> View Live Map</a>
+    </header>
+
+    <div class="admin-container">
+        <h2><i class="fa-solid fa-list-check"></i> Pending Incident Verification Queue</h2>
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th>Coordinates</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="admin-queue">
+                <tr><td colspan="6">Loading reports...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+
+        async function loadPendingIncidents() {
+            try {
+                const res = await fetch(`${API_BASE}/incidents`);
+                const incidents = await res.json();
+                
+                const tbody = document.getElementById('admin-queue');
+                tbody.innerHTML = '';
+
+                if (incidents.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6">No reports found.</td></tr>';
+                    return;
+                }
+
+                incidents.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>#${item.incident_id}</td>
+                        <td><b>${item.type}</b></td>
+                        <td>${item.description || 'N/A'}</td>
+                        <td>${item.latitude}, ${item.longitude}</td>
+                        <td><span class="status-tag ${item.status.toLowerCase()}">${item.status}</span></td>
+                        <td>
+                            ${item.status === 'Pending Verification' ? `
+                                <button class="btn-approve" onclick="updateStatus(${item.incident_id}, 'Approved')">Approve</button>
+                                <button class="btn-reject" onclick="updateStatus(${item.incident_id}, 'Rejected')">Reject</button>
+                            ` : '<i>Action Taken</i>'}
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function updateStatus(id, newStatus) {
+            try {
+                const res = await fetch(`${API_BASE}/incidents/${id}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (res.ok) {
+                    alert(`Incident #${id} has been ${newStatus}!`);
+                    loadPendingIncidents();
+                } else {
+                    alert('Failed to update status.');
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadPendingIncidents);
+    </script>
+</body>
+</html>

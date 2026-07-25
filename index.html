@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoadPulse - Live Traffic & Incident Reporting</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+        <div class="nav-brand">
+            <i class="fa-solid fa-map-location-dot logo-icon"></i>
+            <h2>Road<span>Pulse</span></h2>
+        </div>
+        
+        <div class="nav-right">
+            <div class="user-badge" id="user-badge">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Trust Score: <strong id="trust-score">10</strong></span>
+            </div>
+            <div class="user-profile">
+                <i class="fa-solid fa-circle-user"></i>
+                <span id="user-name">Commuter User</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Container -->
+    <main class="app-container">
+
+        <!-- Left Control Panel & Sidebar -->
+        <aside class="sidebar">
+            
+            <!-- Quick Actions Header -->
+            <div class="sidebar-header">
+                <h3><i class="fa-solid fa-triangle-exclamation"></i> Report an Incident</h3>
+                <p>Click on the map to automatically fill in coordinates.</p>
+            </div>
+
+            <!-- Incident Submission Form -->
+            <form id="incident-form" class="incident-form">
+                <div class="form-group">
+                    <label for="incident-type"><i class="fa-solid fa-list-check"></i> Incident Type</label>
+                    <select id="incident-type" required>
+                        <option value="" disabled selected>Select Category</option>
+                        <option value="Accident">🚗 Traffic Accident</option>
+                        <option value="Traffic Jam">🚦 Severe Traffic Jam</option>
+                        <option value="Waterlogging">🌧️ Waterlogging / Flood</option>
+                        <option value="Road Hazard">⚠️ Road Hazard / Breakdown</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="latitude"><i class="fa-solid fa-location-pin"></i> Latitude</label>
+                        <input type="text" id="latitude" placeholder="e.g. 23.8103" readonly required>
+                    </div>
+                    <div class="form-group">
+                        <label for="longitude"><i class="fa-solid fa-location-pin"></i> Longitude</label>
+                        <input type="text" id="longitude" placeholder="e.g. 90.4125" readonly required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="description"><i class="fa-solid fa-pen"></i> Description (Optional)</label>
+                    <textarea id="description" rows="3" placeholder="Provide extra details (e.g., blocked lane)..."></textarea>
+                </div>
+
+                <button type="submit" id="submit-btn" class="btn-submit">
+                    <i class="fa-solid fa-paper-plane"></i> Submit Incident
+                </button>
+            </form>
+
+            <hr class="divider">
+
+            <!-- Active Reports Feed -->
+            <div class="feed-section">
+                <h3><i class="fa-solid fa-rss"></i> Nearby Community Feed</h3>
+                <div id="reports-feed" class="reports-feed">
+                    <!-- Dynamic Incident Cards will be inserted here via JS -->
+                    <div class="placeholder-feed">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Loading nearby reports...
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Right Side: Interactive Map Container -->
+        <section class="map-section">
+            <div id="map"></div>
+        </section>
+
+    </main>
+
+    <!-- Leaflet JS Library -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Custom Application Logic JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
