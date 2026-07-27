@@ -11,6 +11,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "db:setup": "node scripts/setup-db.js"
+    "db:setup": "node scripts/setup-db.js",
+    "test": "node --check server.js && node --check scripts/setup-db.js && node --check public/js/script.js && node --check public/js/config.js"
   }
 }
