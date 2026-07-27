@@ -59,6 +59,7 @@
         </table>
     </div>
 
+    <script src="js/config.js"></script>
     <script>
         // Check Admin Session
         const loggedInUser = JSON.parse(localStorage.getItem('user'));
@@ -67,7 +68,7 @@
             window.location.href = 'login.html';
         }
 
-        const API_BASE = 'http://localhost:5000/api';
+        const API_BASE = window.ROADPULSE_API_BASE_URL || 'http://localhost:5000/api';
 
         async function loadPendingIncidents() {
             try {

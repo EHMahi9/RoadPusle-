@@ -22,13 +22,34 @@ app.use(express.json());
 // REST API ENDPOINTS
 // ==========================================================================
 
+async function expireOldIncidents() {
+    try {
+        const [result] = await db.query(`
+            UPDATE incidents
+            SET status = 'Expired'
+            WHERE status IN ('Pending Verification', 'Approved')
+              AND created_at < DATE_SUB(NOW(), INTERVAL 4 HOUR)
+        `);
+
+        if (result.affectedRows > 0) {
+            console.log(`Expired ${result.affectedRows} old incident(s).`);
+        }
+    } catch (err) {
+        console.error('Error expiring old incidents:', err);
+    }
+}
+
 // 1. GET ALL INCIDENTS (Fetch list with Upvote count)
 app.get('/api/incidents', async (req, res) => {
     try {
+        const includeExpired = req.query.includeExpired === 'true';
+        const statusFilter = includeExpired ? '' : "WHERE i.status <> 'Expired'";
+
         const [rows] = await db.query(`
             SELECT i.*, COUNT(u.upvote_id) AS upvotes_count 
             FROM incidents i 
             LEFT JOIN upvotes u ON i.incident_id = u.incident_id 
+            ${statusFilter}
             GROUP BY i.incident_id 
             ORDER BY i.created_at DESC
         `);
@@ -112,19 +133,48 @@ app.put('/api/incidents/:id/status', async (req, res) => {
 // 5. UPVOTE AN INCIDENT
 app.post('/api/incidents/:id/upvote', async (req, res) => {
     const incidentId = req.params.id;
-    const userId = req.body.user_id || 2;
+    const { user_id } = req.body;
+
+    if (!user_id) {
+        return res.status(400).json({ error: 'user_id is required' });
+    }
 
     try {
+        const [incidents] = await db.query(
+            'SELECT incident_id, user_id, status FROM incidents WHERE incident_id = ?',
+            [incidentId]
+        );
+
+        if (incidents.length === 0) {
+            return res.status(404).json({ error: 'Incident not found' });
+        }
+
         const [result] = await db.query(
             'INSERT IGNORE INTO upvotes (user_id, incident_id) VALUES (?, ?)',
-            [userId, incidentId]
+            [user_id, incidentId]
         );
 
         if (result.affectedRows === 0) {
             return res.status(400).json({ message: 'You have already upvoted this incident!' });
         }
 
-        res.json({ message: 'Incident upvoted successfully!' });
+        const [[{ upvotes_count }]] = await db.query(
+            'SELECT COUNT(*) AS upvotes_count FROM upvotes WHERE incident_id = ?',
+            [incidentId]
+        );
+
+        let status = incidents[0].status;
+        if (upvotes_count >= 3 && status === 'Pending Verification') {
+            await db.query('UPDATE incidents SET status = ? WHERE incident_id = ?', ['Approved', incidentId]);
+            await db.query('UPDATE users SET trust_score = trust_score + 5 WHERE user_id = ?', [incidents[0].user_id]);
+            status = 'Approved';
+        }
+
+        res.json({
+            message: 'Incident upvoted successfully!',
+            upvotes_count,
+            status
+        });
     } catch (err) {
         console.error('Error upvoting incident:', err);
         res.status(500).json({ error: 'Failed to register upvote' });
@@ -144,6 +194,7 @@ app.post('/api/register', async (req, res) => {
     try {
         const userRole = role || 'Commuter';
         const hashedPassword = await bcrypt.hash(password, 10);
+
         const [result] = await db.query(
             'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
             [name, email, hashedPassword, userRole]
@@ -182,7 +233,8 @@ app.post('/api/login', async (req, res) => {
             return res.status(401).json({ error: 'Invalid email or password!' });
         }
 
-        const { password: _, ...user } = rows[0];
+        const { password: _password, ...user } = rows[0];
+
         res.json({
             message: 'Login successful!',
             user
@@ -231,7 +283,10 @@ app.get('/api/alerts/active', async (req, res) => {
 });
 
 // Start Server on Port 5000
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
+expireOldIncidents();
+setInterval(expireOldIncidents, 15 * 60 * 1000);
 app.listen(PORT, () => {
     console.log(`🚀 RoadPulse Backend Server running on http://localhost:${PORT}`);
 });
+

@@ -61,8 +61,9 @@
         </div>
     </div>
 
+    <script src="js/config.js"></script>
     <script>
-        const API_BASE = 'http://localhost:5000/api';
+        const API_BASE = window.ROADPULSE_API_BASE_URL || 'http://localhost:5000/api';
 
         function toggleAuth(showSignup) {
             document.getElementById('login-box').style.display = showSignup ? 'none' : 'block';

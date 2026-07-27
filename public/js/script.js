@@ -2,7 +2,7 @@
 // 1. CONFIGURATION & MAP INITIALIZATION
 // ==========================================================================
 
-const API_BASE_URL = 'http://localhost:5000/api';
+const API_BASE_URL = window.ROADPULSE_API_BASE_URL || 'http://localhost:5000/api';
 
 // Default view set to Dhaka, Bangladesh [lat, lng], zoom 13
 const defaultLat = 23.8103;
@@ -48,6 +48,13 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchUserProfile();
     fetchIncidentsFromAPI();
     fetchActiveAlert(); // Fetch live public alert
+});
+
+reportsFeed.addEventListener('click', async (e) => {
+    const upvoteButton = e.target.closest('.btn-upvote');
+    if (!upvoteButton) return;
+
+    await upvoteIncident(upvoteButton);
 });
 
 // Fetch User Profile and Trust Score from Database
@@ -223,14 +230,14 @@ function renderFeed(incidents) {
         card.innerHTML = `
             <div class="feed-card-header">
                 <span class="feed-title">${getCategoryIcon(incident.type)} ${incident.type}</span>
-                <span class="status-tag ${incident.status.toLowerCase().replace(' ', '-')}">
+                <span class="status-tag ${incident.status.toLowerCase().replace(/\s+/g, '-')}">
                     ${incident.status}
                 </span>
             </div>
             <p class="feed-desc">${incident.description || 'No description'}</p>
             <div class="feed-card-footer">
                 <small>${timeString}</small>
-                <button class="btn-upvote" onclick="upvoteIncident(${incident.incident_id})">
+                <button class="btn-upvote" data-incident-id="${incident.incident_id}">
                     <i class="fa-solid fa-thumbs-up"></i>
                     <span>${incident.upvotes_count || 0}</span>
                 </button>
@@ -240,8 +247,12 @@ function renderFeed(incidents) {
     });
 }
 
-async function upvoteIncident(incidentId) {
+async function upvoteIncident(upvoteButton) {
+    const incidentId = Number(upvoteButton.dataset.incidentId);
+
     try {
+        upvoteButton.disabled = true;
+
         const response = await fetch(`${API_BASE_URL}/incidents/${incidentId}/upvote`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -251,13 +262,23 @@ async function upvoteIncident(incidentId) {
         const data = await response.json();
 
         if (response.ok) {
-            // Refresh feed to display updated upvote count
-            fetchIncidentsFromAPI();
+            const incident = rawIncidentsData.find(item => item.incident_id === incidentId);
+
+            if (incident) {
+                incident.upvotes_count = data.upvotes_count;
+                incident.status = data.status;
+            }
+
+            upvoteButton.querySelector('span').innerText = data.upvotes_count;
+            applyFilters();
+            fetchUserProfile();
         } else {
             alert(data.message || 'Could not register upvote.');
         }
     } catch (error) {
         console.error('Error upvoting:', error);
+    } finally {
+        upvoteButton.disabled = false;
     }
 }
 
