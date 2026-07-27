@@ -2,6 +2,7 @@ const path = require('path');
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const bcrypt = require('bcryptjs');
 const db = require('./config/db');
 
 const app = express();
@@ -142,9 +143,10 @@ app.post('/api/register', async (req, res) => {
 
     try {
         const userRole = role || 'Commuter';
+        const hashedPassword = await bcrypt.hash(password, 10);
         const [result] = await db.query(
             'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
-            [name, email, password, userRole]
+            [name, email, hashedPassword, userRole]
         );
 
         res.status(201).json({
@@ -172,17 +174,18 @@ app.post('/api/login', async (req, res) => {
 
     try {
         const [rows] = await db.query(
-            'SELECT user_id, name, email, role, trust_score FROM users WHERE email = ? AND password = ?',
-            [email, password]
+            'SELECT user_id, name, email, password, role, trust_score FROM users WHERE email = ?',
+            [email]
         );
 
-        if (rows.length === 0) {
+        if (rows.length === 0 || !(await bcrypt.compare(password, rows[0].password))) {
             return res.status(401).json({ error: 'Invalid email or password!' });
         }
 
+        const { password: _, ...user } = rows[0];
         res.json({
             message: 'Login successful!',
-            user: rows[0]
+            user
         });
     } catch (err) {
         console.error('Error logging in:', err);

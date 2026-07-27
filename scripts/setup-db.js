@@ -1,5 +1,6 @@
 require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
 const mysql = require('mysql2/promise');
+const bcrypt = require('bcryptjs');
 
 const dbConfig = {
     host: process.env.DB_HOST,
@@ -11,7 +12,8 @@ const dbConfig = {
     multipleStatements: true
 };
 
-const schemaSql = `
+function createSchemaSql(adminHashedPassword, commuterHashedPassword) {
+    return `
 CREATE TABLE IF NOT EXISTS users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -46,16 +48,17 @@ CREATE TABLE IF NOT EXISTS upvotes (
 
 -- Insert/Update Default Admin Credentials accurately
 INSERT INTO users (user_id, name, email, password, role, trust_score) 
-VALUES (1, '${process.env.ADMIN_NAME}', '${process.env.ADMIN_EMAIL}', '${process.env.ADMIN_PASSWORD}', 'Admin', 100)
+VALUES (1, '${process.env.ADMIN_NAME}', '${process.env.ADMIN_EMAIL}', '${adminHashedPassword}', 'Admin', 100)
 ON DUPLICATE KEY UPDATE 
     name='${process.env.ADMIN_NAME}', 
     email='${process.env.ADMIN_EMAIL}', 
-    password='${process.env.ADMIN_PASSWORD}', 
+    password='${adminHashedPassword}', 
     role='Admin';
 
 INSERT IGNORE INTO users (user_id, name, email, password, role, trust_score) 
-VALUES (2, 'John Doe', 'john@gmail.com', 'user123', 'Commuter', 15);
+VALUES (2, 'John Doe', 'john@gmail.com', '${commuterHashedPassword}', 'Commuter', 15);
 `;
+}
 
 async function initializeDatabase() {
     try {
@@ -64,6 +67,9 @@ async function initializeDatabase() {
         console.log('✅ Connected!');
 
         console.log('⏳ Syncing tables and admin credentials...');
+        const adminHashedPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
+        const commuterHashedPassword = await bcrypt.hash('user123', 10);
+        const schemaSql = createSchemaSql(adminHashedPassword, commuterHashedPassword);
         await connection.query(schemaSql);
         console.log('🎉 Database setup complete! Admin credentials synced.');
 

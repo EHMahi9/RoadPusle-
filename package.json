@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
@@ -9,8 +10,7 @@
     "nodemon": "^3.0.1"
   },
   "scripts": {
-  "start": "node server.js",
-  "db:setup": "node scripts/setup-db.js"
-}
-  
+    "start": "node server.js",
+    "db:setup": "node scripts/setup-db.js"
+  }
 }
